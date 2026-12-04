@@ -1,0 +1,83 @@
+{
+  "baseline_ff_only": {
+    "FF++ Leak-Free Val": {
+      "n": 870,
+      "n_real": 200,
+      "n_fake": 670,
+      "threshold": 0.82,
+      "roc_auc": 92.54,
+      "macro_f1": 91.37,
+      "real_recall": 81.5,
+      "fake_recall": 97.91,
+      "balanced_acc": 89.71,
+      "raw_acc": 94.14
+    },
+    "Celeb-DF Leak-Free Val": {
+      "n": 298,
+      "n_real": 147,
+      "n_fake": 151,
+      "threshold": 0.82,
+      "roc_auc": 68.5,
+      "macro_f1": 64.27,
+      "real_recall": 58.5,
+      "fake_recall": 70.2,
+      "balanced_acc": 64.35,
+      "raw_acc": 64.43
+    },
+    "Celeb-DF Official Test (518)": {
+      "n": 518,
+      "n_real": 178,
+      "n_fake": 340,
+      "threshold": 0.82,
+      "roc_auc": 66.35,
+      "macro_f1": 60.42,
+      "real_recall": 62.92,
+      "fake_recall": 61.18,
+      "balanced_acc": 62.05,
+      "raw_acc": 61.78
+    }
+  },
+  "combined_ff_celebdf": {
+    "FF++ Leak-Free Val": {
+      "n": 870,
+      "n_real": 200,
+      "n_fake": 670,
+      "threshold": 0.54,
+      "roc_auc": 94.22,
+      "macro_f1": 82.66,
+      "real_recall": 90.5,
+      "fake_recall": 84.78,
+      "balanced_acc": 87.64,
+      "raw_acc": 86.09
+    },
+    "Celeb-DF Leak-Free Val": {
+      "n": 298,
+      "n_real": 147,
+      "n_fake": 151,
+      "threshold": 0.54,
+      "roc_auc": 88.05,
+      "macro_f1": 81.2,
+      "real_recall": 83.67,
+      "fake_recall": 78.81,
+      "balanced_acc": 81.24,
+      "raw_acc": 81.21
+    },
+    "Celeb-DF Official Test (518)": {
+      "n": 518,
+      "n_real": 178,
+      "n_fake": 340,
+      "threshold": 0.54,
+      "roc_auc": 89.87,
+      "macro_f1": 80.34,
+      "real_recall": 72.47,
+      "fake_recall": 87.65,
+      "balanced_acc": 80.06,
+      "raw_acc": 82.43
+    }
+  },
+  "best_epoch": 3,
+  "mean_val_roc_auc": 91.13,
+  "calibrated_threshold": 0.54,
+  "pooled_youden_threshold": 0.54,
+  "training_seconds": 399.3
+}

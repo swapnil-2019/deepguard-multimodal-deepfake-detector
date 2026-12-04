@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeepGuard — Multimodal Audio–Video Deepfake Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:          #050811;
+    --surface:     #0c101d;
+    --card:        #111728;
+    --card-hover:  #172036;
+    --border:      #1e2942;
+    --border-hl:   #34466d;
+    --accent:      #3b82f6;
+    --accent-glow: rgba(59, 130, 246, 0.25);
+    --mamba-cyan:  #06b6d4;
+    --mamba-glow:  rgba(6, 182, 212, 0.25);
+    --real:        #10b981;
+    --real-glow:   rgba(16, 185, 129, 0.25);
+    --fake:        #ef4444;
+    --fake-glow:   rgba(239, 68, 68, 0.25);
+    --warn:        #f59e0b;
+    --text-pri:    #f8fafc;
+    --text-sec:    #94a3b8;
+    --text-mut:    #64748b;
+    --radius-lg:   16px;
+    --radius-md:   12px;
+    --radius-sm:   8px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-pri);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 80px;
+    background-image: 
+      radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 45%),
+      radial-gradient(circle at 85% 25%, rgba(59, 130, 246, 0.08) 0%, transparent 45%),
+      radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  .wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* Academic Banner */
+  .academic-banner {
+    background: linear-gradient(135deg, rgba(17, 24, 40, 0.8), rgba(12, 16, 29, 0.9));
+    border: 1px solid var(--border-hl);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  }
+  .banner-left h1 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff 30%, #93c5fd 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .banner-left p {
+    font-size: 13px;
+    color: var(--text-sec);
+  }
+  .banner-right {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge-chip {
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    color: #67e8f9;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .nav-tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-sec);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 18px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .nav-tab-btn:hover { color: var(--text-pri); }
+  .nav-tab-btn.active {
+    background: var(--card);
+    color: var(--text-pri);
+    border: 1px solid var(--border-hl);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Drag & Drop Upload Zone */
+  .upload-box {
+    background: var(--surface);
+    border: 2px dashed var(--border-hl);
+    border-radius: var(--radius-lg);
+    padding: 44px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    margin-bottom: 28px;
+    position: relative;
+  }
+  .upload-box:hover, .upload-box.dragover {
+    border-color: var(--mamba-cyan);
+    background: rgba(6, 182, 212, 0.04);
+    box-shadow: 0 0 24px var(--mamba-glow);
+  }
+  .upload-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+  }
+  .upload-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .upload-sub {
+    font-size: 13px;
+    color: var(--text-mut);
+  }
+  .upload-badge {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 11px;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.1);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  /* Loading State */
+  .loading-card {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .loading-card.active { display: block; }
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 3px solid rgba(6, 182, 212, 0.2);
+    border-top-color: var(--mamba-cyan);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 4 UNMISTAKABLE TOP-LEVEL VERDICT CARDS */
+  .verdict-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .verdict-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .verdict-card:hover {
+    border-color: var(--border-hl);
+    transform: translateY(-2px);
+  }
+  .verdict-card.highlight-real {
+    border-color: rgba(16, 185, 129, 0.4);
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.12);
+  }
+  .verdict-card.highlight-fake {
+    border-color: rgba(239, 68, 68, 0.4);
+    box-shadow: 0 4px 20px rgba(239, 68, 68, 0.12);
+  }
+  .verdict-card.highlight-warn {
+    border-color: rgba(245, 158, 11, 0.4);
+    box-shadow: 0 4px 20px rgba(245, 158, 11, 0.12);
+  }
+  .card-header-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .card-num-tag {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-mut);
+  }
+  .card-badge {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+  }
+  .card-badge.real {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .card-badge.fake {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+  .card-badge.warn {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  .card-badge.info {
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .card-main-stat {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .card-subtext {
+    font-size: 12px;
+    color: var(--text-sec);
+    line-height: 1.5;
+  }
+
+  /* Deep Analysis Section */
+  .details-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Timeline Bars */
+  .timeline-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .timeline-bar-chart {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    height: 110px;
+    padding-top: 12px;
+  }
+  .t-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .t-bar {
+    width: 100%;
+    border-radius: 3px 3px 0 0;
+    transition: height 0.3s ease;
+    min-height: 3px;
+  }
+  .t-label {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-mut);
+    margin-top: 6px;
+  }
+
+  /* Dual Curve Sync Chart Canvas */
+  .chart-canvas-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    position: relative;
+    height: 180px;
+  }
+  canvas#syncChart {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  /* Benchmark Table */
+  table.bench-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.bench-table th {
+    background: var(--card);
+    color: var(--text-sec);
+    padding: 12px 14px;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    border-bottom: 2px solid var(--border-hl);
+  }
+  table.bench-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  table.bench-table tr.highlight-row {
+    background: rgba(6, 182, 212, 0.08);
+    font-weight: 700;
+  }
+  table.bench-table tr.highlight-row td {
+    color: #fff;
+    border-bottom: 2px solid var(--mamba-cyan);
+  }
+  .btn-reset {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-sec);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  .btn-reset:hover {
+    color: var(--text-pri);
+    border-color: var(--border-hl);
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <!-- Academic Synopsis Header Banner -->
+  <header class="academic-banner">
+    <div class="banner-left">
+      <h1>DeepGuard — Multimodal Audio–Video Deepfake Detector</h1>
+      <p>BiCrossMamba Spatiotemporal-Acoustic Defense Studio • Real-Time Forensic Verification</p>
+    </div>
+    <div class="banner-right">
+      <span class="badge-chip">⚡ Mamba S6 (O(T) Linear)</span>
+      <span class="badge-chip">🔀 BiCrossMamba Audio-Visual</span>
+      <span class="badge-chip">👄 Lip-Speech Sync Verification</span>
+    </div>
+  </header>
+
+    <!-- Drag & Drop Upload Zone -->
+    <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-icon">📹</div>
+      <div class="upload-title">Drop your Video recording here, or click to browse</div>
+      <div class="upload-sub">Accepts .mp4, .mov (Mac Photo Booth recordings!), .avi, .webm</div>
+      <span class="upload-badge">✨ MTCNN 720p Scaling • High-Res & Webcam Robust • Lip-Speech Sync Verified</span>
+      <input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm" style="display:none;" onchange="handleFile(this.files[0])">
+    </div>
+
+    <!-- Loading State Card -->
+    <div class="loading-card" id="loadingCard">
+      <div class="spinner"></div>
+      <div id="loadingTitle" style="font-weight:700; font-size:15px; margin-bottom:6px;">Analyzing Video Forensics …</div>
+      <div id="loadingSub" style="font-size:12px; color:var(--text-mut);">Extracting 32 frames via MTCNN (CPU), multi-window speech audio, and computing lip-sync correlation …</div>
+    </div>
+
+    <!-- RESULTS VIEW CONTAINER -->
+    <div id="resultsView" style="display:none;">
+      
+      <!-- 4 UNMISTAKABLE TOP-LEVEL VERDICT CARDS -->
+      <div class="verdict-grid">
+        <!-- CARD 1: OVERALL MULTIMODAL VERDICT -->
+        <div class="verdict-card" id="cardOverall">
+          <div class="card-header-line">
+            <span class="card-num-tag">Card 1 • Multimodal Verdict</span>
+            <span class="card-badge" id="badgeOverall">AUTHENTIC</span>
+          </div>
+          <div class="card-title">Overall Detection Status</div>
+          <div class="card-main-stat" id="statOverall">0.0%</div>
+          <div class="card-subtext" id="descOverall">Diagnostic analysis...</div>
+        </div>
+
+        <!-- CARD 2: VISUAL FACE CHECK -->
+        <div class="verdict-card" id="cardVisual">
+          <div class="card-header-line">
+            <span class="card-num-tag">Card 2 • Visual Face Check</span>
+            <span class="card-badge" id="badgeVisual">REAL</span>
+          </div>
+          <div class="card-title">32-Frame BiMamba-BiLSTM</div>
+          <div class="card-main-stat" id="statVisual">0.0%</div>
+          <div class="card-subtext" id="descVisual">Faces detected...</div>
+        </div>
+
+        <!-- CARD 3: AUDIO VOICE CHECK -->
+        <div class="verdict-card" id="cardAudio">
+          <div class="card-header-line">
+            <span class="card-num-tag">Card 3 • Audio Voice Check</span>
+            <span class="card-badge" id="badgeAudio">REAL</span>
+          </div>
+          <div class="card-title">Fake-Mamba Acoustic S6</div>
+          <div class="card-main-stat" id="statAudio">0.0%</div>
+          <div class="card-subtext" id="descAudio">Acoustic envelope...</div>
+        </div>
+
+        <!-- CARD 4: AUDIO-VISUAL SYNC CHECK -->
+        <div class="verdict-card" id="cardSync">
+          <div class="card-header-line">
+            <span class="card-num-tag">Card 4 • Lip-Speech Sync</span>
+            <span class="card-badge" id="badgeSync">IN-SYNC</span>
+          </div>
+          <div class="card-title">Lip Motion vs Speech Cadence</div>
+          <div class="card-main-stat" id="statSync">0.0%</div>
+          <div class="card-subtext" id="descSync">Cross-correlation...</div>
+        </div>
+      </div>
+
+      <!-- DETAILED DUAL-CURVE SYNC CHART & TEMPORAL TIMELINE -->
+      <div class="details-card">
+        <div class="section-title">👄 Synchronized Audio-Visual Lip-Speech Dynamics (32 Frames)</div>
+        <div class="chart-canvas-wrap">
+          <canvas id="syncChart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#3b82f6;"></div><span>Visual Lip Motion Energy (L_t)</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#06b6d4;"></div><span>Acoustic Speech Energy Envelope (A_t)</span></div>
+          <div class="legend-item" style="margin-left:auto; font-family:'JetBrains Mono'; color:var(--text-mut);" id="syncLagNote">Lag: 0 frames | Disagreement: 0.00</div>
+        </div>
+      </div>
+
+      <!-- 32-FRAME SUSPICION TIMELINE -->
+      <div class="details-card">
+        <div class="section-title">⏱️ 32-Frame Temporal Suspicion Timeline & Velocity Rates</div>
+        <div class="timeline-wrap">
+          <div class="timeline-bar-chart" id="timelineChart"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-sec); margin-top:8px;">
+          <div>Early Warning Lead-Time: <strong id="leadTimeVal" style="color:#67e8f9;">0.0 ms</strong></div>
+          <div>Risk Localization Window: <strong id="riskWindowVal" style="color:#f87171;">None</strong></div>
+        </div>
+      </div>
+
+      <!-- FUSION ARCHITECTURE COMPARISON -->
+      <div class="details-card" id="fusionDetailsBlock" style="display:none;">
+        <div class="section-title">🔀 3-Way Multimodal Fusion Comparison (Synopsis Eq. 2.1 - 2.3)</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-top:12px;">
+          <div style="background:var(--card); padding:14px; border-radius:8px; border:1px solid var(--border);">
+            <div style="font-size:11px; color:var(--text-mut);">MODE 1: EARLY FUSION</div>
+            <div style="font-size:18px; font-weight:700; font-family:'JetBrains Mono';" id="scoreEarly">--</div>
+            <div style="font-size:11px; color:var(--text-sec); margin-top:4px;">Shared Token BiMamba</div>
+          </div>
+          <div style="background:var(--card); padding:14px; border-radius:8px; border:1px solid var(--border);">
+            <div style="font-size:11px; color:var(--text-mut);">MODE 2: LATE FUSION (D_AV)</div>
+            <div style="font-size:18px; font-weight:700; font-family:'JetBrains Mono';" id="scoreLate">--</div>
+            <div style="font-size:11px; color:var(--text-sec); margin-top:4px;">Adaptive Disagreement Gate</div>
+          </div>
+          <div style="background:var(--card); padding:14px; border-radius:8px; border:1px solid var(--mamba-cyan);">
+            <div style="font-size:11px; color:#67e8f9;">MODE 3: INTERMEDIATE BiCrossMamba (PRIMARY)</div>
+            <div style="font-size:18px; font-weight:700; font-family:'JetBrains Mono'; color:#67e8f9;" id="scoreInter">--</div>
+            <div style="font-size:11px; color:var(--text-sec); margin-top:4px;">Cross-Attn + S6 Mixer (641-d)</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-reset" onclick="resetUI()">Upload Another Video</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  function handleFile(f) {
+    if (!f) return;
+    const form = new FormData();
+    form.append('file', f);
+    showLoading();
+    fetch('/analyze', { method: 'POST', body: form })
+      .then(r => r.json())
+      .then(d => { hideLoading(); if (d.error) alert(d.error); else renderResults(d); })
+      .catch(e => { hideLoading(); alert("Error: " + e.message); });
+  }
+
+  function showLoading() {
+    document.getElementById('dropZone').style.display = 'none';
+    document.getElementById('loadingCard').classList.add('active');
+    document.getElementById('resultsView').style.display = 'none';
+  }
+  function hideLoading() {
+    document.getElementById('loadingCard').classList.remove('active');
+  }
+  function resetUI() {
+    document.getElementById('dropZone').style.display = 'block';
+    document.getElementById('resultsView').style.display = 'none';
+    document.getElementById('fileInput').value = '';
+  }
+
+  function renderResults(d) {
+    document.getElementById('resultsView').style.display = 'block';
+
+    // ── CARD 1: OVERALL MULTIMODAL VERDICT ──
+    const oc = d.overall_card || {};
+    const cardO = document.getElementById('cardOverall');
+    const badgeO = document.getElementById('badgeOverall');
+    const isUnverifiable = (oc.verdict && oc.verdict.startsWith('UNVERIFIABLE'));
+    const isFake = (oc.verdict === 'DEEPFAKE');
+
+    if (isUnverifiable) {
+      cardO.className = 'verdict-card highlight-warn';
+      badgeO.className = 'card-badge warn';
+      badgeO.textContent = 'UNVERIFIABLE';
+      document.getElementById('statOverall').textContent = 'Inconclusive';
+      document.getElementById('descOverall').textContent = oc.diagnostic_reason || 'Video or audio stream insufficient for forensic verification.';
+    } else {
+      cardO.className = 'verdict-card ' + (isFake ? 'highlight-fake' : 'highlight-real');
+      badgeO.className = 'card-badge ' + (isFake ? 'fake' : 'real');
+      badgeO.textContent = oc.verdict || 'UNKNOWN';
+      document.getElementById('statOverall').textContent = (oc.confidence_pct || 0) + '% Confidence';
+      document.getElementById('descOverall').textContent = oc.diagnostic_reason || '';
+    }
+
+    // ── CARD 2: VISUAL FACE CHECK ──
+    const vc = d.visual_card || {};
+    const cardV = document.getElementById('cardVisual');
+    const badgeV = document.getElementById('badgeVisual');
+    const isVBlank = vc.status && vc.status.includes('BLANK');
+    const isVNoFace = vc.status && (vc.status.includes('NO FACE') || vc.insufficient_faces);
+    const isVFake = (vc.status === 'FAKE');
+
+    if (isVBlank) {
+      cardV.className = 'verdict-card highlight-warn';
+      badgeV.className = 'card-badge warn';
+      badgeV.textContent = 'BLANK VIDEO';
+      document.getElementById('statVisual').textContent = 'Blank Frame';
+      document.getElementById('descVisual').textContent = vc.quality_warning || 'Pitch-black or static frames with no visible face.';
+    } else if (isVNoFace) {
+      cardV.className = 'verdict-card highlight-warn';
+      badgeV.className = 'card-badge warn';
+      badgeV.textContent = 'NO FACE';
+      document.getElementById('statVisual').textContent = 'Insufficient Quality';
+      document.getElementById('descVisual').textContent = vc.quality_warning || `Face detected on only ${vc.faces_detected || 0}/32 frames (<50%).`;
+    } else {
+      cardV.className = 'verdict-card ' + (isVFake ? 'highlight-fake' : 'highlight-real');
+      badgeV.className = 'card-badge ' + (isVFake ? 'fake' : 'real');
+      badgeV.textContent = vc.status || 'UNKNOWN';
+      document.getElementById('statVisual').textContent = (vc.score_pct || 0) + '% Suspicion';
+      document.getElementById('descVisual').textContent = vc.quality_warning || `Analyzed ${vc.faces_detected || 0}/32 frames (Threshold: ${vc.calibrated_threshold || 0.5})`;
+    }
+
+    // ── CARD 3: AUDIO VOICE CHECK ──
+    const ac = d.audio_card || {};
+    const cardA = document.getElementById('cardAudio');
+    const badgeA = document.getElementById('badgeAudio');
+    const isNoAudio = ac.status && (ac.status.includes('NO AUDIO') || ac.status.includes('SILENT'));
+    const isAFake = (ac.status === 'FAKE');
+
+    if (isNoAudio) {
+      cardA.className = 'verdict-card highlight-warn';
+      badgeA.className = 'card-badge warn';
+      badgeA.textContent = 'NO AUDIO';
+      document.getElementById('statAudio').textContent = 'Silent Track';
+      document.getElementById('descAudio').textContent = 'Silent audio track or no audio stream detected.';
+    } else {
+      cardA.className = 'verdict-card ' + (isAFake ? 'highlight-fake' : 'highlight-real');
+      badgeA.className = 'card-badge ' + (isAFake ? 'fake' : 'real');
+      badgeA.textContent = ac.status || 'UNKNOWN';
+      document.getElementById('statAudio').textContent = (ac.score_pct || 0) + '% Suspicion';
+      document.getElementById('descAudio').textContent = `Top 3 active speech windows analyzed (RMS: ${ac.rms_energy || 0}).`;
+    }
+
+    // ── CARD 4: LIP-SPEECH SYNC CHECK ──
+    const sc = d.sync_card || {};
+    const cardS = document.getElementById('cardSync');
+    const badgeS = document.getElementById('badgeSync');
+    const syncVerd = sc.verdict || 'N/A';
+
+    if (syncVerd.includes('MATCHES')) {
+      cardS.className = 'verdict-card highlight-real';
+      badgeS.className = 'card-badge real';
+      badgeS.textContent = 'IN-SYNC';
+    } else if (syncVerd.includes('MISMATCH') || syncVerd.includes('DESYNC')) {
+      cardS.className = 'verdict-card highlight-fake';
+      badgeS.className = 'card-badge fake';
+      badgeS.textContent = 'MISMATCH';
+    } else {
+      cardS.className = 'verdict-card highlight-warn';
+      badgeS.className = 'card-badge warn';
+      badgeS.textContent = 'N/A';
+    }
+    document.getElementById('statSync').textContent = (sc.sync_score || 0) + '% Match';
+    document.getElementById('descSync').textContent = sc.diagnostic_note || '';
+
+    // Render Dual-Curve Synchrony Chart
+    renderSyncChart(sc.lip_motion_curve || [], sc.audio_energy_curve || []);
+    document.getElementById('syncLagNote').textContent = `D_AV Disagreement: ${sc.dav_disagreement || 0.0} | Correlation: ${sc.sync_correlation || 0.0}`;
+
+    // Render 32-Frame Timeline
+    renderTimeline(vc.frame_scores || [], vc.calibrated_threshold || 0.5);
+    document.getElementById('leadTimeVal').textContent = (vc.warning_lead_time_ms || 0) + ' ms';
+    document.getElementById('riskWindowVal').textContent = vc.risk_localization_window || 'None';
+
+    // Fusion Comparison Block
+    const fc = d.fusion_comparison;
+    const fb = document.getElementById('fusionDetailsBlock');
+    if (fc) {
+      fb.style.display = 'block';
+      document.getElementById('scoreEarly').textContent = fc.early_score;
+      document.getElementById('scoreLate').textContent = fc.late_score;
+      document.getElementById('scoreInter').textContent = fc.intermediate_score;
+    } else {
+      fb.style.display = 'none';
+    }
+  }
+
+  function renderSyncChart(lipCurve, audioCurve) {
+    const canvas = document.getElementById('syncChart');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.offsetWidth;
+    const h = canvas.offsetHeight;
+    canvas.width = w * window.devicePixelRatio;
+    canvas.height = h * window.devicePixelRatio;
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    ctx.clearRect(0, 0, w, h);
+
+    const n = Math.max(lipCurve.length, 32);
+    const stepX = (w - 40) / (n - 1);
+
+    // Draw Grid Lines
+    ctx.strokeStyle = '#1e2942';
+    ctx.lineWidth = 1;
+    for (let r = 0; r <= 4; r++) {
+      const y = 15 + r * (h - 35) / 4;
+      ctx.beginPath();
+      ctx.moveTo(20, y);
+      ctx.lineTo(w - 20, y);
+      ctx.stroke();
+    }
+
+    // Function to draw curve
+    function drawCurve(data, color, fillGrad) {
+      if (!data || data.length === 0) return;
+      ctx.beginPath();
+      for (let i = 0; i < data.length; i++) {
+        const x = 20 + i * stepX;
+        const y = (h - 20) - data[i] * (h - 40);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    drawCurve(lipCurve, '#3b82f6');
+    drawCurve(audioCurve, '#06b6d4');
+  }
+
+  function renderTimeline(scores, thr) {
+    const cont = document.getElementById('timelineChart');
+    cont.innerHTML = '';
+    scores.forEach((sc, idx) => {
+      const col = document.createElement('div');
+      col.className = 't-col';
+      const bar = document.createElement('div');
+      bar.className = 't-bar';
+      const pct = Math.max(5, Math.round(sc * 100));
+      bar.style.height = pct + '%';
+      bar.style.background = (sc >= thr) ? '#ef4444' : '#10b981';
+      col.title = `Frame ${idx+1}: ${(sc*100).toFixed(1)}%`;
+      col.appendChild(bar);
+      cont.appendChild(col);
+    });
+  }
+</script>
+</body>
+</html>

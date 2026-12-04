@@ -1,0 +1,45 @@
+{
+  "system": "DeepGuard \u2014 Multimodal Audio-Video Deepfake Detector",
+  "timestamp": "2026-11-23 10:02:55",
+  "calibrated_thresholds": {
+    "visual_threshold": 0.82,
+    "audio_threshold": 0.5
+  },
+  "performance_summary": {
+    "Video-Only Expert": {
+      "accuracy": 50.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "false_alarm_rate": 0.0
+    },
+    "Audio-Only Expert": {
+      "accuracy": 79.5,
+      "precision": 87.82,
+      "recall": 68.5,
+      "f1_score": 76.97,
+      "false_alarm_rate": 9.5
+    },
+    "Early Fusion (Mamba)": {
+      "accuracy": 84.75,
+      "precision": 79.83,
+      "recall": 93.0,
+      "f1_score": 85.91,
+      "false_alarm_rate": 23.5
+    },
+    "Late Fusion (Mamba + D_AV)": {
+      "accuracy": 80.25,
+      "precision": 87.58,
+      "recall": 70.5,
+      "f1_score": 78.12,
+      "false_alarm_rate": 10.0
+    },
+    "Proposed Intermediate BiCrossMamba (Primary)": {
+      "accuracy": 82.25,
+      "precision": 76.99,
+      "recall": 92.0,
+      "f1_score": 83.83,
+      "false_alarm_rate": 27.5
+    }
+  }
+}

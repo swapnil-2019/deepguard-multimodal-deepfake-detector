@@ -1,0 +1,16 @@
+{
+  "visual_threshold": 0.54,
+  "mean_val_roc_auc": 91.13,
+  "ff_val_balanced_acc": 87.64,
+  "celeb_val_balanced_acc": 81.24,
+  "celeb_test_roc_auc": 89.87,
+  "celeb_test_balanced_acc": 80.06,
+  "real_far": 16.33,
+  "recall": 78.81,
+  "top_k_frames": 8,
+  "alpha_seq": 0.6,
+  "alpha_topk": 0.4,
+  "best_epoch": 3,
+  "backbone": "resnet18_finetuned.pth",
+  "updated_at": "2026-12-04 14:46:55"
+}

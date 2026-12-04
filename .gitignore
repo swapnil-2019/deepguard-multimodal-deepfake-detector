@@ -1,0 +1,29 @@
+# Python & macOS
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+
+# Backups & secrets
+*.bak
+.env
+kaggle.json
+*access_token*
+
+# Training caches & third-party sample folders
+combined_cache/
+raw_ff/
+ff_cache/
+audio_cache/
+raw_audio_echoguard/
+celeb_df_v2_samples/
+fake/
+asvspoof_la_samples/
+nsv2_unseen_samples/
+dataset_preview/
+debug_raw_ff_samples.png
+uploads/
+temp/
+.vscode/

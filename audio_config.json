@@ -1,0 +1,20 @@
+{
+  "audio_threshold": 0.3,
+  "val_accuracy": 99.73,
+  "real_far": 0.54,
+  "recall": 100.0,
+  "nsv2_unseen_accuracy": 93.02,
+  "nsv2_unseen_real_far": 1.16,
+  "nsv2_unseen_auc": 0.98986,
+  "la_dev_auc": 0.97191,
+  "la_dev_eer": 9.07,
+  "la_eval_auc": 0.86555,
+  "la_eval_eer": 21.08,
+  "la_eval_accuracy": 77.61,
+  "la_eval_real_far": 18.49,
+  "highpass_hz": 80.0,
+  "target_speech_rms": 0.08,
+  "best_epoch": 34,
+  "epochs": 35,
+  "updated_at": "2026-12-04 19:31:39"
+}
